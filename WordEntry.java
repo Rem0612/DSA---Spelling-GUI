@@ -1,5 +1,3 @@
-package com.spellinggui;
-
 /** One vocabulary word with its clue and category. */
 public record WordEntry(String word, String clue, String category) {
 
