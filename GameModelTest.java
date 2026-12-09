@@ -1,5 +1,3 @@
-package com.spellinggui;
-
 import java.util.Arrays;
 
 /** Simple test plan for the model and word bank (no GUI needed). */
