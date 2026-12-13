@@ -1,0 +1,121 @@
+SPELLING AND VOCABULARY GAME - LESSONS APPLIED
+==============================================
+
+How to build and run (Java 16 or newer):
+    javac *.java
+    java SpellingGame        (the game)
+    java Tests               (checks every lesson class, the model and the database)
+
+First start: the game asks you to create the ADMINISTRATOR account (the only kind of account
+that can add or delete library words). After that, players log in or register themselves.
+Everything is stored in spellinggame.db in the folder you start the game from
+(use  java -Dspellinggame.db=path SpellingGame  to choose another file).
+
+Tabs: Play | Leaderboard | Stats | History | Library
+Rule used for the lessons: a lesson is applied only where a feature of the game needs it.
+Every class and key method carries a "LESSON APPLIED" comment in the source code.
+
+
+FEATURES ADDED IN THIS VERSION
+------------------------------
+Login           Database.java, LoginDialog.java. Usernames: 3-16 letters, digits or underscores.
+                Passwords: 6-64 characters.
+Password hash   The password is NEVER stored. The file holds only
+                  PBKDF2-HMAC-SHA256( password, random 16-byte salt, 120,000 iterations ).
+                The salt makes equal passwords look different; the iterations make guessing slow.
+Account lookup  Accounts live in a hash table (username -> Account): a login is one O(1) lookup.
+Leaderboard     One board per category and level (Animals - Level 1 ... Java Terms - Level 3).
+                Each finished round saves its score; each board shows every player's best round.
+Scoring         Correct word = 10 x level points + 1 point per 3 seconds left - 2 per hint.
+Roles           Only an ADMIN account can add or delete words (checked in the screen AND in
+                LibraryModel). Library changes are saved and are still there on the next start.
+
+
+MODULE 1 - Lesson 1: Introduction to Data Structures and Algorithms
+-------------------------------------------------------------------
+Linear and non-linear structures   Linear: stack, queue, linked lists, arrays. Non-linear: AVL tree.
+Data structures + algorithms       Each feature pairs a structure with an algorithm (see below).
+Algorithm characteristics          Every algorithm is finite, definite, takes input, gives output
+                                   and works for any input of its type.
+
+MODULE 1 - Lesson 2: Linear Data Structures
+-------------------------------------------
+Array                       WordBank DATA table; char[] in GameModel.scramble(); sorting arrays.
+Doubly linked list          GameModel.history; the History tab walks it with Previous / Next.
+Stack (LIFO)                LinkedStack of answers. UNDO pops the most recent answer.
+Queue (FIFO)                CircularDeque holds the words of a round; "Next up" peeks at the front.
+Circular queue (modulo)     CircularDeque wraps around its array with % capacity.
+Deque (both ends)           UNDO puts the unanswered word back at the FRONT (pushFront).
+Task scheduling             SKIP moves a word to the back of the queue.
+(Singly linked list is used inside LinkedStack, whose nodes point to the node below.)
+
+MODULE 2 - Lesson 1: Advanced Non-Linear Data Structures
+--------------------------------------------------------
+AVL tree                    Library tab: every word is stored in an AvlTree; the list on the left
+                            is its in-order traversal (alphabetical). Adding or deleting a word
+                            inserts into / deletes from the tree, which rotates to stay balanced
+                            (balance factor, left/right/left-right/right-left rotations,
+                            in-order successor for deletion).
+Red-Black tree              Skipped (no feature needs it). Note: Java's TreeSet, used for the word
+                            sets, is backed by a Red-Black tree.
+Graphs                      Skipped (no natural use in this game).
+
+MODULE 2 - Lesson 2: Abstract Data Types
+----------------------------------------
+Set                         GameModel keeps TreeSets of correct and missed words.
+Set operations              Stats tab, "Study lists":
+                              Difference  (missed - correct)  = words still to practice
+                              Intersection (correct n missed) = learned after mistakes
+                              Union (correct U missed)        = every word played
+                              Symmetric difference of your last two rounds = results that changed
+                            The Difference list feeds the PRACTICE round (button on the Stats tab).
+Map                         GameModel.stats (word -> WordStat) fills the Stats table.
+                            WordBank.INDEX ("category|level" -> words) replaced a scan with one lookup.
+                            The leaderboard groups saved rounds by player with a LinkedHashMap.
+Java's Set and Map          Used as the lesson says (HashSet, TreeSet, HashMap, TreeMap).
+
+MODULE 3 - Lesson 1: Search Algorithms
+--------------------------------------
+Linear search               Leaderboard: "Your rank: #n of m" - the ranking is sorted by score, not by
+                            name, so the player is found by scanning it.
+Binary search               Library > Find: words starting with the typed letters. Binary search on
+                            the sorted word list returns the insertion point; the matches follow it.
+
+MODULE 3 - Lesson 2: Sorting Algorithms
+---------------------------------------
+Merge sort                  Leaderboard ranking. It is stable, so players with the same score keep the
+                            order in which they first reached it. O(n log n).
+Insertion sort              Stats table (a handful of rows). Database.save() also uses merge sort to
+                            keep the accounts in the file tidy.
+Bubble, selection, quick    Skipped (no feature needs them).
+and heap sort
+
+MODULE 3 - Lesson 3: Hashing Algorithms
+---------------------------------------
+Hash table, separate        ChainedHashTable. Used for: the accounts in Database (login = one lookup)
+chaining, collisions        and the exact-word index in LibraryModel. It grows and re-hashes when it
+                            gets crowded (load factor over 0.75).
+Password hashing            PasswordHasher (see "Password hash" above): the same one-way idea,
+                            made cryptographic with a salt and many iterations.
+Linear / quadratic probing, Skipped: chaining is the better fit for a table that grows and shrinks.
+double hashing
+
+MODULE 3 - Lesson 4: Algorithm Analysis
+---------------------------------------
+Time complexity             Used as a design tool and documented in the comments, not shown as a screen:
+                            WordBank.find (hash lookup, O(1)) replaced findByScan (O(n)); merge sort
+                            (O(n log n)) ranks the leaderboard; insertion sort (O(n^2), tiny data) sorts
+                            the statistics; binary search (O(log n)) powers the prefix search.
+
+
+WHICH FILE HOLDS WHAT
+---------------------
+SpellingGame.java    login, window, tabs, log out        GamePanel.java    Play tab + its listener
+GameModel.java       queue, stack, list, Map, Sets,      WordData.java     WordEntry, WordBank, WordStat,
+                     scoring, practice rounds                              AnswerRecord
+DataStructures.java  stack, deque, doubly linked list,   Algorithms.java   search, merge/insertion sort,
+                     AVL tree, chained hash table                          set operations
+Database.java        accounts, password hashing,         LoginDialog.java  the login window
+                     scores, library changes
+TabPanels.java       Leaderboard, Stats, History,        GraphicsParts.java tiles, timer bar, UI helpers
+                     Library                             Tests.java        all tests
